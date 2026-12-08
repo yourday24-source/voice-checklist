@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>音声チェックリスト</title>
-<meta name="claude:search" content="声でも操作できるチェックリストアプリ。買い物リストや持ち物リストに項目を追加し、チェックや削除をタップまたは音声で行える。やさしいピンクのヘッダーとインデックスタブのメモ帳風デザインで、大きなチェックボックスと画面下のマイクボタンがある。ToDoリスト、買い物メモ、持ち物チェックリストとも呼ばれる。">
-<meta name="theme-color" content="#fbd9e0">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23e0668a'/%3E%3Cpath d='M18 33l9 9 19-20' fill='none' stroke='white' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="claude:search" content="声でも操作できるチェックリストアプリ。買い物・持ち物・やることのリストに項目を追加し、チェックや削除をタップまたは音声で行える。淡いピンクに白い文字のヘッダーとインデックスタブのメモ帳風デザインで、大きなチェックボックスと画面下のマイクボタンがある。ToDoリスト、買い物メモ、持ち物チェックリストとも呼ばれる。">
+<meta name="theme-color" content="#ef94ac">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23ef94ac'/%3E%3Cpath d='M18 33l9 9 19-20' fill='none' stroke='white' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
@@ -14,10 +14,10 @@
 /* VOICE everyday tool, gentle and warm: friendly, quick, usable one-handed in a shop or by voice
    IDEA a memo pad on the fridge with index tabs and a soft pink header like a sakura-coloured note
    PICTURE the list itself, big rows and round ticks, with a segment meter of done items in the band
-   COLOUR warm paper white, pale pink band, rose ticks and mic, plum-brown ink, a little yellow for focus
+   COLOUR warm paper white, pale sakura pink band with white lettering, pink ticks and mic, plum-brown ink, a little yellow for focus
    TYPE M PLUS Rounded 1c 800 for titles and counts, 500 for text
    LAYOUT laptop: pink band full width, list column with the voice guide beside it; phone: band, list, guide, mic bar fixed at the bottom */
-:root{color-scheme:light dark;--bg:light-dark(#fffafb,#1b1215);--ink:light-dark(#4a3036,#f8e9ed);--mute:light-dark(#86656d,#b89ba3);--line:light-dark(#f6e1e6,#35232a);--paper:light-dark(#fff1f4,#24181c);--band:light-dark(#fbd9e0,#4a2530);--bandInk:light-dark(#5a2a38,#ffe4ea);--shu:#e0668a;--shuInk:light-dark(#b83a5e,#ff9ab5);--ck:#e0668a;--ring:light-dark(#a07f87,#a8909a);--yel:#ffcf5a;--hi:light-dark(#ffe3ea,#4a2333);--bar:light-dark(#fff0f3,#24181c)}
+:root{color-scheme:light dark;--bg:light-dark(#fffafb,#1b1215);--ink:light-dark(#4a3036,#f8e9ed);--mute:light-dark(#86656d,#b89ba3);--line:light-dark(#f8e6ea,#35232a);--paper:light-dark(#fff3f6,#24181c);--band:light-dark(#ef94ac,#5c2c3c);--bandInk:#fff;--shu:light-dark(#ef94ac,#d9718e);--shuInk:light-dark(#c24a6c,#ffa3bb);--ck:light-dark(#ec8aa4,#d9718e);--ring:light-dark(#a07f87,#a8909a);--yel:#ffcf5a;--hi:light-dark(#ffe8ee,#4a2333);--bar:light-dark(#fff2f5,#24181c)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -28,23 +28,23 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
-.top{background:var(--band);color:var(--bandInk);padding-top:calc(22px + env(safe-area-inset-top,0px))}
+.top{background:var(--band);color:var(--bandInk);text-shadow:0 1px 2px rgb(160 50 85/.35);padding-top:calc(22px + env(safe-area-inset-top,0px))}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
 h1{font-size:clamp(32px,6vw,46px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0;text-wrap:balance}
 .cnt{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
 .cnt b{font-size:clamp(40px,8vw,58px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
 .cnt span{font-size:19px;font-weight:800}
 .meter{display:flex;gap:4px;height:8px;margin:16px 0 18px}
-.meter i{flex:1;border-radius:5px;background:color-mix(in srgb,var(--bandInk) 14%,transparent)}
-.meter i.f{background:var(--ck)}
+.meter i{flex:1;border-radius:5px;background:rgb(255 255 255/.35)}
+.meter i.f{background:#fff}
 .nl{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
 .nl input{flex:1 1 180px;min-height:48px;border:0;border-radius:16px;padding:0 14px;font-size:16px;background:var(--bg);color:var(--ink)}
 .nl button{min-height:48px;border:0;border-radius:16px;padding:0 18px;font-weight:800;background:var(--shuInk);color:var(--bg)}
-.nl button.c{background:color-mix(in srgb,var(--bg) 55%,transparent);color:var(--bandInk)}
+.nl button.c{background:rgb(150 40 75/.18);color:#fff}
 .tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:flex-end}
-.tab{flex:none;min-height:48px;padding:0 20px;border:0;border-radius:18px 18px 0 0;background:color-mix(in srgb,var(--bg) 55%,transparent);color:var(--bandInk);font-weight:800;font-size:16px}
-.tab:hover{background:color-mix(in srgb,var(--bg) 80%,transparent)}
-.tab.on{background:var(--bg);color:var(--shuInk)}
+.tab{flex:none;min-height:48px;padding:0 20px;border:0;border-radius:18px 18px 0 0;background:rgb(150 40 75/.18);color:#fff;font-weight:800;font-size:16px}
+.tab:hover{background:rgb(150 40 75/.28)}
+.tab.on{background:var(--bg);color:var(--shuInk);text-shadow:none}
 .tab.plus{padding:0 16px;font-size:22px;line-height:1}
 .grid{display:grid;gap:clamp(28px,4vw,48px);padding-top:20px;padding-bottom:32px}
 @media(min-width:960px){.grid{grid-template-columns:minmax(0,1fr) 320px;align-items:start}.guide{position:sticky;top:20px}}
@@ -133,11 +133,11 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:6px;padding:0 6px;ba
       <button type="submit">追加</button>
     </form>
     <ul class="items" id="todoL"></ul>
-    <div class="empty" id="empty" hidden><b id="emT">まだ何もありません</b><span id="emS">下のマイクを押して「牛乳、卵、パン」のように話すと、まとめて追加できます。</span></div>
+    <div class="empty" id="empty" hidden><b id="emT">まだ何もありません</b><span id="emS">下のマイクを押して話すか、上の欄に入力して追加できます。</span></div>
     <div class="dh" id="dh" hidden><h2>済み <span id="dn">0</span></h2><button class="ghost" id="clr" type="button">済みを全部消す</button></div>
     <ul class="items" id="doneL"></ul>
     <div class="foot">
-      <p class="note"><span id="smp" hidden>最初から入っている項目はサンプルです。× で消せます。</span> <span id="sync">この端末に保存しています。</span></p>
+      <p class="note"><span id="sync">この端末に保存しています。</span></p>
       <button class="ghost" id="delList" type="button" hidden>このリストを削除</button>
     </div>
   </section>
@@ -147,14 +147,14 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:6px;padding:0 6px;ba
     <p>マイクを一度押せば、止めるまで続けて話せます。</p>
     <table>
       <tr><td><span>「牛乳、卵、パン」</span></td><td>まとめて追加</td></tr>
-      <tr><td><span>「牛乳 買った」</span><span>「財布 OK」</span></td><td>チェック</td></tr>
+      <tr><td><span>「牛乳 買った」</span><span>「財布 OK」</span><span>「洗濯 終わった」</span></td><td>チェック</td></tr>
       <tr><td><span>「牛乳 外して」</span></td><td>チェックを外す</td></tr>
       <tr><td><span>「牛乳 消して」</span><span>「牛乳 いらない」</span></td><td>項目を削除</td></tr>
       <tr><td><span>「チェックしたの消して」</span></td><td>済みを全部削除</td></tr>
       <tr><td><span>「全部消して」</span></td><td>リストを空に</td></tr>
       <tr><td><span>「元に戻して」</span></td><td>直前を取り消し</td></tr>
       <tr><td><span>「残りは？」</span><span>「読み上げて」</span></td><td>残りを読み上げ</td></tr>
-      <tr><td><span>「持ち物リスト」</span></td><td>リストを切り替え</td></tr>
+      <tr><td><span>「やることリスト」</span></td><td>リストを切り替え</td></tr>
       <tr><td><span>「旅行リストを作って」</span></td><td>リストを追加</td></tr>
     </table>
     <p class="tip">項目は長押し（パソコンは右クリック）で書き換えられます。キーボードの <kbd>M</kbd> でマイクのオン・オフ。</p>
@@ -173,8 +173,10 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:6px;padding:0 6px;ba
 
 <script>
 {
-const BUILT=['買い物','持ち物'];
+const BUILT=['買い物','持ち物','やること'];
 const KEY='voice-checklist-v1';
+const EMPTY={'買い物':'下のマイクを押して「牛乳、卵、パン」のように話すと、まとめて追加できます。','持ち物':'下のマイクを押して「財布、スマホ、鍵」のように話すと、まとめて追加できます。','やること':'下のマイクを押して「洗濯、ゴミ出し、銀行」のように話すと、まとめて追加できます。',other:'下のマイクを押して話すか、上の欄に入力して追加できます。'};
+const PH={'買い物':'例：牛乳、卵、パン','持ち物':'例：財布、スマホ、鍵','やること':'例：洗濯、ゴミ出し'};
 const HINT='例：「牛乳、卵」「牛乳 買った」「牛乳 消して」';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -185,18 +187,15 @@ const norm=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s、。・,.!
 const CK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const XI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 function ok(i){return i&&typeof i.id==='string'&&typeof i.text==='string'&&typeof i.list==='string'}
-function sample(){const t=Date.now()-1e6;let k=0;const mk=(list,text,done)=>({id:'s'+(++k),list,text,done,at:t+k*1000,sample:true});
-  return [mk('買い物','牛乳',false),mk('買い物','卵 10個',false),mk('買い物','食パン',false),mk('買い物','トマト',false),mk('買い物','鶏むね肉',true),mk('買い物','食器用洗剤',true),
-  mk('持ち物','財布',false),mk('持ち物','スマホ',false),mk('持ち物','家の鍵',true),mk('持ち物','ハンカチ',false),mk('持ち物','モバイルバッテリー',false),mk('持ち物','折りたたみ傘',true)]}
 
 let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
-let items=Array.isArray(saved?.items)?saved.items.filter(ok):sample();
+let items=Array.isArray(saved?.items)?saved.items.filter(i=>ok(i)&&!i.sample):[];
 let custom=Array.isArray(saved?.custom)?saved.custom.filter(x=>typeof x==='string'):[];
 let cur=typeof saved?.cur==='string'?saved.cur:BUILT[0];
 let hist=[],db=null,col=null,ready=false,dirty=false,base=items;
-let D=null,T=null,listening=false,dTried=false;
+let D=null,T=null,listening=false,dTried=false,ops=0;
 
-const el={ttl:$('ttl'),left:$('left'),of:$('of'),meter:$('meter'),tabs:$('tabs'),todo:$('todoL'),done:$('doneL'),empty:$('empty'),emT:$('emT'),emS:$('emS'),dh:$('dh'),dn:$('dn'),smp:$('smp'),sync:$('sync'),delList:$('delList'),toast:$('toast'),tmsg:$('tmsg'),tundo:$('tundo'),mic:$('mic'),lst:$('lst'),ltx:$('ltx'),nl:$('nl'),nlI:$('nlI'),addI:$('addI'),sheet:$('sheet')};
+const el={ttl:$('ttl'),left:$('left'),of:$('of'),meter:$('meter'),tabs:$('tabs'),todo:$('todoL'),done:$('doneL'),empty:$('empty'),emT:$('emT'),emS:$('emS'),dh:$('dh'),dn:$('dn'),sync:$('sync'),delList:$('delList'),toast:$('toast'),tmsg:$('tmsg'),tundo:$('tundo'),mic:$('mic'),lst:$('lst'),ltx:$('ltx'),nl:$('nl'),nlI:$('nlI'),addI:$('addI'),sheet:$('sheet')};
 
 function save(){try{localStorage.setItem(KEY,JSON.stringify({items,custom,cur}))}catch(e){}}
 function lists(){return [...new Set([...BUILT,...custom,...items.map(i=>i.list)])]}
@@ -204,7 +203,7 @@ function row(i){return `<li class="it${i.done?' d':''}" data-id="${esc(i.id)}"><
 
 function render(){
   const ls=lists();if(!ls.includes(cur))cur=ls[0];
-  el.ttl.textContent=cur+'リスト';
+  el.ttl.textContent=cur+'リスト';el.addI.placeholder=PH[cur]||'項目を入力';
   el.tabs.innerHTML=ls.map(l=>`<button class="tab${l===cur?' on':''}" type="button" data-l="${esc(l)}" aria-pressed="${l===cur}">${esc(l)}</button>`).join('')+'<button class="tab plus" type="button" id="tabAdd" aria-label="リストを追加">＋</button>';
   const mine=items.filter(i=>i.list===cur).sort(by),t=mine.filter(i=>!i.done),d=mine.filter(i=>i.done);
   el.todo.innerHTML=t.map(row).join('');el.done.innerHTML=d.map(row).join('');
@@ -213,9 +212,8 @@ function render(){
   el.meter.innerHTML=Array.from({length:n},(_,k)=>k<f?'<i class="f"></i>':'<i></i>').join('');
   el.dh.hidden=!d.length;el.dn.textContent=d.length;
   el.empty.hidden=t.length>0;
-  if(!mine.length){el.emT.textContent='まだ何もありません';el.emS.textContent='下のマイクを押して「牛乳、卵、パン」のように話すと、まとめて追加できます。'}
+  if(!mine.length){el.emT.textContent='まだ何もありません';el.emS.textContent=EMPTY[cur]||EMPTY.other}
   else{el.emT.textContent='全部チェックしました';el.emS.textContent='おつかれさまでした。「チェックしたの消して」で済みをまとめて消せます。'}
-  el.smp.hidden=!items.some(i=>i.sample);
   el.delList.hidden=BUILT.includes(cur);
 }
 
@@ -228,7 +226,7 @@ function push(prev,next){
   for(const id of P.keys())col.doc(id).delete().catch(fail);
 }
 function apply(next){const prev=items;items=next;if(db&&ready)push(prev,next);else dirty=true;save();render()}
-function commit(next,msg,hl){hist.push(items);if(hist.length>40)hist.shift();apply(next);if(msg)toast(msg,true);flash(hl)}
+function commit(next,msg,hl){ops++;hist.push(items);if(hist.length>40)hist.shift();apply(next);if(msg)toast(msg,true);flash(hl)}
 function flash(ids){if(!ids)return;for(const id of ids){const li=el.sheet.querySelector(`.it[data-id="${CSS.escape(id)}"]`);if(li){li.classList.add('hl','new');setTimeout(()=>li.classList.remove('hl'),700)}}}
 
 let tT=0;
@@ -306,7 +304,7 @@ function voice(raw){
   if(m=c.match(/^(.+?)(の)?(チェック)?(を)?(外して|はずして|戻して|もどして|まだ|未チェック)$/))return act('uncheck',m[1]);
   if(m=c.match(/^(.+?)(を|は)?(消して|けして|消す|削除|さくじょ|いらない|要らない|不要)$/))return act('del',m[1]);
   if(m=c.match(/^(チェック|ok|オーケー|オッケー)(.+)$/i))return act('check',m[2]);
-  if(m=c.match(/^(.+?)(を|は|も)?(チェック|買った|かった|買いました|入れた|いれた|入れました|持った|もった|持ちました|ok|オーケー|オッケー|済み|すみ|完了|できた|よし)$/i))return act('check',m[1]);
+  if(m=c.match(/^(.+?)(を|は|も)?(チェック|買った|かった|買いました|入れた|いれた|入れました|持った|もった|持ちました|ok|オーケー|オッケー|済み|すみ|完了|できた|やった|終わった|おわった|終わり|よし)$/i))return act('check',m[1]);
   if(m=c.match(/^(.+?)(を)?(追加|ついか|足して|たして|入れて|いれて|メモ|買う|買わなきゃ|持っていく|もっていく|持ってく)$/))return add(m[1],true);
   add(s,true);
 }
@@ -384,8 +382,21 @@ use('dictation').then(d0=>{dTried=true;
   if(!d)return inFrame?noMic('この画面では音声入力が使えません','Claude の中で声を使えるのは、パソコンの Chrome・Edge と Claude デスクトップアプリです。文字入力はいつでも使えます。')
     :noMic('このブラウザは音声入力に未対応です','Chrome・Edge・Safari で開くと使えます。文字入力はいつでも使えます。');
   D=d;
-  d.onPartial(({text})=>{el.ltx.textContent=text||'…'});
-  d.onFinal(({text})=>{el.ltx.textContent='「'+text+'」';voice(text)});
+  // Speed: act once the live guess has not changed for a moment, instead of waiting
+  // for the recognizer's final result (which comes after about a second of silence).
+  // If the final words differ, roll back what the early guess did and use the final words.
+  let pT=0,pend='',early='',u=null;
+  d.onPartial(({text})=>{el.ltx.textContent=text||'…';clearTimeout(pT);pend=text||'';
+    if(!pend.trim())return;
+    if(!u)u={ops,cur};
+    pT=setTimeout(()=>{if(norm(pend)===early)return;early=norm(pend);
+      const back=ops-u.ops;for(let k=0;k<back;k++){apply(hist.pop());ops--}cur=u.cur;
+      voice(pend)},600)});
+  d.onFinal(({text})=>{clearTimeout(pT);el.ltx.textContent='「'+text+'」';
+    const was=early,st=u;early='';u=null;
+    if(was&&norm(text)===was)return;
+    if(st){const back=ops-st.ops;for(let k=0;k<back;k++){apply(hist.pop());ops--}cur=st.cur;if(back)render()}
+    voice(text)});
   d.onState(({state,reason})=>{listening=state==='listening';el.mic.classList.toggle('on',listening);el.mic.setAttribute('aria-pressed',listening);
     el.lst.textContent=listening?'聞いています…もう一度押すと止まります':'タップして話す';if(!listening)el.ltx.textContent=HINT;
     const why={blocked:['マイクがブロックされています','アドレスバー横のマークからマイクを「許可」にして、ページを再読み込みしてください。'],
