@@ -315,7 +315,7 @@ function mic(){
   if(!D){toast(dTried?'音声入力はこの画面では使えません':'音声入力を準備しています…',false);return}
   if(listening){D.stop().catch(()=>{});return}
   D.start().catch(e=>{const c=String(e?.code||e?.message||e);
-    if(c.includes('not_granted'))noMic('マイクが許可されていません','文字入力で使えます');
+    if(c.includes('not_granted'))noMic('音声入力が許可されませんでした','Claude の音声入力の確認で許可されていません（ブラウザのマイク設定とは別の確認です）。文字入力はいつでも使えます。');
     else toast('音声入力を開始できませんでした',false)});
 }
 
@@ -365,8 +365,8 @@ function webDictation(){
   const cb={p(){},f(){},s(){}};let rec=null,want=false,fails=0;
   const mk=()=>{const r=new SR();r.lang='ja-JP';r.continuous=true;r.interimResults=true;
     r.onresult=e=>{fails=0;let part='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)cb.f({text:x[0].transcript});else part+=x[0].transcript}if(part)cb.p({text:part})};
-    r.onerror=e=>{if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error)){want=false;cb.s({state:'idle',reason:'not_granted'})}else if(e.error!=='no-speech'&&++fails>2)want=false};
-    r.onend=()=>{if(want){try{r.start();return}catch(e){}}rec=null;want=false;cb.s({state:'idle',reason:'stopped'})};
+    r.onerror=e=>{const why={'not-allowed':'blocked','service-not-allowed':'service','audio-capture':'nomic'}[e.error];if(why){want=false;r.why=why}else if(e.error!=='no-speech'&&++fails>2)want=false};
+    r.onend=()=>{if(want){try{r.start();return}catch(e){}}rec=null;want=false;cb.s({state:'idle',reason:r.why||'stopped'})};
     return r};
   return{start(){try{want=true;rec=mk();rec.start();cb.s({state:'listening'});return Promise.resolve()}catch(e){want=false;return Promise.reject(e)}},
     stop(){want=false;try{rec&&rec.stop()}catch(e){}return Promise.resolve()},
@@ -379,14 +379,19 @@ function webTTS(){
 function noMic(head,sub){el.mic.disabled=true;el.lst.textContent=head;el.ltx.textContent=sub}
 
 use('dictation').then(d0=>{dTried=true;
-  const d=d0||webDictation();
-  if(!d)return noMic('このブラウザは音声入力に未対応です','Chrome・Edge・Safari で開くと使えます。文字入力はいつでも使えます。');
+  // Inside Claude the page cannot reach the microphone itself, so only Claude's dictation can work there
+  const d=d0||(inFrame?null:webDictation());
+  if(!d)return inFrame?noMic('この画面では音声入力が使えません','Claude の中で声を使えるのは、パソコンの Chrome・Edge と Claude デスクトップアプリです。文字入力はいつでも使えます。')
+    :noMic('このブラウザは音声入力に未対応です','Chrome・Edge・Safari で開くと使えます。文字入力はいつでも使えます。');
   D=d;
   d.onPartial(({text})=>{el.ltx.textContent=text||'…'});
   d.onFinal(({text})=>{el.ltx.textContent='「'+text+'」';voice(text)});
   d.onState(({state,reason})=>{listening=state==='listening';el.mic.classList.toggle('on',listening);el.mic.setAttribute('aria-pressed',listening);
     el.lst.textContent=listening?'聞いています…もう一度押すと止まります':'タップして話す';if(!listening)el.ltx.textContent=HINT;
-    if(reason==='not_granted')noMic('マイクが許可されていません','ブラウザの設定でマイクを許可すると使えます。文字入力はいつでも使えます。')});
+    const why={blocked:['マイクがブロックされています','アドレスバー横のマークからマイクを「許可」にして、ページを再読み込みしてください。'],
+      service:['音声認識がオフになっています','iPhone は「設定 → 一般 → キーボード → 音声入力」をオンにしてください。'],
+      nomic:['マイクが見つかりません','マイクがつながっているか確認してください。']}[reason];
+    if(why){el.lst.textContent=why[0];el.ltx.textContent=why[1]}});
 });
 use('tts').then(t=>{T=t||webTTS()});
 use('db').then(d=>{
