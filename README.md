@@ -1,4 +1,6 @@
-# 音声チェックリスト
+# Voice Check
+
+<img src="icon.svg" width="96" alt="Voice Check のアイコン">
 
 買い物リストや持ち物リストを、タップでも声でも操作できるチェックリストアプリです。
 HTML ファイル1枚だけでできていて、ビルドは不要です。
@@ -45,6 +47,6 @@ HTML ファイル1枚だけでできていて、ビルドは不要です。
 2. [vercel.com](https://vercel.com) に GitHub アカウントでログイン
 3. 「Add New…」→「Project」→ このリポジトリの「Import」
 4. Framework Preset は「Other」のまま、Build Command などは空欄のままで「Deploy」
-5. 発行された `https://〜.vercel.app` の URL をスマホで開き、ホーム画面に追加するとアプリのように使えます
+5. 発行された `https://〜.vercel.app` の URL をスマホで開き、ホーム画面に追加すると「Voice Check」のアイコンでアプリのように使えます
 
 以後は GitHub に push するたびに、Vercel が自動で更新します。
