@@ -298,7 +298,7 @@ async function readOut(){
 
 function voice(raw){
   const s=String(raw).replace(/[。！!？?]+/g,' ').trim();if(!s)return;
-  const c=s.replace(/\s+/g,'');let m;
+  const c=s.replace(/\s+/g,'').replace(/^(えーと|えーっと|えっと|あのー|えー|じゃあ)(?=..)/,'').replace(/(?<=..)(です|でーす|ください|お願いします|おねがいします)$/,'').replace(/(?<=..[たてだすい])(だよ|よ|ね|ねー|かな)$/,'');let m;
   if(/^(元に戻して|もとに戻して|もとにもどして|元に戻す|戻して|もどして|取り消し|取り消して|とりけし|アンドゥ|undo)$/i.test(c))return undo();
   if(/(読み上げ|よみあげ|残りは|残り何|何が残|なにが残|残りを教え|残ってるの)/.test(c))return readOut();
   if(/^(チェック|済み|すみ|買った|かった|入れた|いれた|終わった|完了)(した|済み|済)?(もの|の|やつ|項目)?(を|は)?(全部|ぜんぶ|すべて)?(消して|けして|削除|クリア|消す)/.test(c))return clearDone();
@@ -307,10 +307,10 @@ function voice(raw){
   const cc=norm(c);
   for(const l of lists()){const n=norm(l);if(cc===n||cc===n+'りすと'||(cc.startsWith(n)&&/^(りすと)?(に|へ|を)?(切り替え|切りかえ|きりかえ|切替|移動|開いて|ひらいて|見せて|みせて)/.test(cc.slice(n.length))))return go(l,true)}
   if(m=c.match(/^チェック(を)?(外して|はずして)(.+)$/))return act('uncheck',m[3]);
-  if(m=c.match(/^(.+?)(の)?(チェック)?(を)?(外して|はずして|戻して|もどして|まだ|未チェック)$/))return act('uncheck',m[1]);
-  if(m=c.match(/^(.+?)(を|は)?(消して|けして|消す|削除|さくじょ|いらない|要らない|不要)$/))return act('del',m[1]);
+  if(m=c.match(/^(.+?)(の)?(チェック)?(を)?(外して|はずして|外した|はずした|戻して|もどして|戻した|まだ|未チェック)$/))return act('uncheck',m[1]);
+  if(m=c.match(/^(.+?)(を|は)?(消して|けして|消す|消した|けした|削除|さくじょ|いらない|要らない|不要)$/))return act('del',m[1]);
   if(m=c.match(/^(チェック|ok|オーケー|オッケー)(.+)$/i))return act('check',m[2]);
-  if(m=c.match(/^(.+?)(を|は|も)?(チェック|買った|かった|買いました|入れた|いれた|入れました|持った|もった|持ちました|ok|オーケー|オッケー|済み|すみ|完了|できた|やった|終わった|おわった|終わり|よし)$/i))return act('check',m[1]);
+  if(m=c.match(/^(.+?)(を|は|も)?(チェック|買った|かった|買いました|入れた|いれた|入れました|持った|もった|持ちました|ok|オーケー|オッケー|済み|すみ|完了|できた|やった|終わった|おわった|終わり|よし|買ってきた|かってきた|ゲット|取った|とった|持ってる|もってる|入れておいた|準備した|用意した|した)$/i))return act('check',m[1]);
   if(m=c.match(/^(.+?)(を)?(追加|ついか|足して|たして|入れて|いれて|メモ|買う|買わなきゃ|持っていく|もっていく|持ってく)$/))return add(m[1],true);
   add(s,true);
 }
@@ -363,23 +363,57 @@ render();
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 const use=n=>new Promise(r=>{let k=0;const f=()=>{try{if(window.claude?.use){Promise.resolve(window.claude.use(n)).then(r,()=>r(null));return}}catch(e){return r(null)}if(inFrame&&k++<40)setTimeout(f,100);else r(null)};f()});
 
-// Outside Claude (e.g. on Vercel): the browser's own speech recognition, with the same shape as Claude's dictation
+// Outside Claude (e.g. on Vercel): the browser's own speech recognition, with the same shape as Claude's dictation.
+// Built to survive phones: a fresh recognizer for every round, one phrase per round on phones (continuous mode
+// is unreliable there), stop() that never waits for the browser, and recovery after the page sleeps.
 function webDictation(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
-  const cb={p(){},f(){},s(){}};let rec=null,want=false,fails=0;
-  const mk=()=>{const r=new SR();r.lang='ja-JP';r.continuous=true;r.interimResults=true;
-    r.onresult=e=>{fails=0;let part='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)cb.f({text:x[0].transcript});else part+=x[0].transcript}if(part)cb.p({text:part})};
-    r.onerror=e=>{const why={'not-allowed':'blocked','service-not-allowed':'service','audio-capture':'nomic'}[e.error];if(why){want=false;r.why=why}else if(e.error!=='no-speech'&&++fails>2)want=false};
-    r.onend=()=>{if(want){try{r.start();return}catch(e){}}rec=null;want=false;cb.s({state:'idle',reason:r.why||'stopped'})};
-    return r};
-  return{start(){try{want=true;rec=mk();rec.start();cb.s({state:'listening'});return Promise.resolve()}catch(e){want=false;return Promise.reject(e)}},
-    stop(){want=false;try{rec&&rec.stop()}catch(e){}return Promise.resolve()},
+  const ua=navigator.userAgent;
+  const mobile=/Android|iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  const cb={p(){},f(){},s(){}};
+  let rec=null,want=false,gen=0,fails=0,watch=0,again=0,st='idle',resume=false,resuming=false;
+  const set=(s,reason)=>{st=s;cb.s({state:s,reason})};
+  const kill=()=>{clearTimeout(watch);clearTimeout(again);gen++;
+    if(rec){const r=rec;rec=null;r.onresult=r.onerror=r.onend=r.onstart=null;try{r.abort()}catch(e){}}};
+  const give=why=>{want=false;resuming=false;kill();set('idle',why)};
+  const open=()=>{
+    kill();const my=gen,r=new SR();rec=r;
+    r.lang='ja-JP';r.continuous=!mobile;r.interimResults=true;r.maxAlternatives=1;
+    const done=new Set();
+    r.onstart=()=>{if(my!==gen)return;clearTimeout(watch);resuming=false};
+    r.onresult=e=>{if(my!==gen)return;fails=0;let part='';
+      for(let i=0;i<e.results.length;i++){const x=e.results[i],t=x[0]?.transcript||'';
+        if(x.isFinal){if(!done.has(i)){done.add(i);if(t.trim())cb.f({text:t})}}else part+=t}
+      if(part)cb.p({text:part})};
+    r.onerror=e=>{if(my!==gen)return;
+      const why={'not-allowed':'blocked','service-not-allowed':'service','audio-capture':'nomic'}[e.error];
+      if(why)return give(resuming&&why==='blocked'?'resume':why);
+      if(e.error!=='no-speech'&&e.error!=='aborted')fails++};
+    r.onend=()=>{if(my!==gen)return;rec=null;
+      if(!want)return set('idle','stopped');
+      if(fails>=6)return give('failed');
+      again=setTimeout(()=>{if(want)open()},fails?Math.min(400*fails,2000):(mobile?100:40))};
+    // A round that never starts (seen after a phone wakes up) is thrown away and tried again
+    watch=setTimeout(()=>{if(my!==gen||!want)return;if(++fails>=6)return give(resuming?'resume':'failed');open()},3500);
+    try{r.start()}catch(e){fails++;again=setTimeout(()=>{if(want)open()},300)}
+  };
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){if(want){resume=true;want=false;kill();set('idle','hidden')}}
+    else if(resume&&st==='idle'){resume=false;want=true;resuming=true;fails=0;set('listening');open()}});
+  window.addEventListener('pageshow',e=>{if(e.persisted&&!want){kill();set('idle','stopped')}});
+  return{start(){resume=false;resuming=false;want=true;fails=0;set('listening');open();return Promise.resolve()},
+    stop(){resume=false;want=false;kill();set('idle','stopped');return Promise.resolve()},
     onPartial(f){cb.p=f},onFinal(f){cb.f=f},onState(f){cb.s=f}};
 }
 function webTTS(){
   if(!('speechSynthesis' in window))return null;
   return{speak(text){return new Promise((res,rej)=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.onend=res;u.onerror=rej;speechSynthesis.speak(u)})}};
 }
+let lock=null;
+function awake(on){try{
+  if(on&&!lock&&navigator.wakeLock&&!document.hidden)navigator.wakeLock.request('screen').then(l=>{lock=l;l.addEventListener('release',()=>{if(lock===l)lock=null})}).catch(()=>{});
+  if(!on&&lock){lock.release().catch(()=>{});lock=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&listening)awake(true)});
 function noMic(head,sub){el.mic.disabled=true;el.lst.textContent=head;el.ltx.textContent=sub}
 
 use('dictation').then(d0=>{dTried=true;
@@ -397,17 +431,20 @@ use('dictation').then(d0=>{dTried=true;
     if(!u)u={ops,cur};
     pT=setTimeout(()=>{if(norm(pend)===early)return;early=norm(pend);
       const back=ops-u.ops;for(let k=0;k<back;k++){apply(hist.pop());ops--}cur=u.cur;
-      voice(pend)},600)});
+      voice(pend)},550)});
   d.onFinal(({text})=>{clearTimeout(pT);el.ltx.textContent='「'+text+'」';
     const was=early,st=u;early='';u=null;
     if(was&&norm(text)===was)return;
     if(st){const back=ops-st.ops;for(let k=0;k<back;k++){apply(hist.pop());ops--}cur=st.cur;if(back)render()}
     voice(text)});
-  d.onState(({state,reason})=>{listening=state==='listening';el.mic.classList.toggle('on',listening);el.mic.setAttribute('aria-pressed',listening);
+  d.onState(({state,reason})=>{listening=state==='listening';awake(listening);if(!listening){clearTimeout(pT);u=null;early=''}el.mic.classList.toggle('on',listening);el.mic.setAttribute('aria-pressed',listening);
     el.lst.textContent=listening?'聞いています…もう一度押すと止まります':'タップして話す';if(!listening)el.ltx.textContent=HINT;
     const why={blocked:['マイクがブロックされています','アドレスバー横のマークからマイクを「許可」にして、ページを再読み込みしてください。'],
       service:['音声認識がオフになっています','iPhone は「設定 → 一般 → キーボード → 音声入力」をオンにしてください。'],
-      nomic:['マイクが見つかりません','マイクがつながっているか確認してください。']}[reason];
+      nomic:['マイクが見つかりません','マイクがつながっているか確認してください。'],
+      resume:['タップして再開','スリープから戻ったので、マイクをもう一度押してください。'],
+      hidden:['一時停止中','画面に戻ると自動で聞き取りを再開します。'],
+      failed:['聞き取りが止まりました','通信が不安定なようです。マイクをもう一度押してください。']}[reason];
     if(why){el.lst.textContent=why[0];el.ltx.textContent=why[1]}});
 });
 use('tts').then(t=>{T=t||webTTS()});
