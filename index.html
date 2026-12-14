@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Voice Check</title>
 <meta name="claude:search" content="Voice Check は声でも操作できるチェックリストアプリ。買い物・持ち物・やることのリストに項目を追加し、チェックや削除をタップまたは音声で行える。淡いピンクに白い文字のヘッダーとインデックスタブのメモ帳風デザインで、大きなチェックボックスと画面下のマイクボタンがある。ToDoリスト、買い物メモ、持ち物チェックリストとも呼ばれる。">
-<meta name="theme-color" content="#ef94ac">
+<meta name="theme-color" content="#f6aabe">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -23,7 +23,7 @@
    COLOUR warm paper white, pale sakura pink band with white lettering, pink ticks and mic, plum-brown ink, a little yellow for focus
    TYPE M PLUS Rounded 1c 800 for titles and counts, 500 for text
    LAYOUT laptop: pink band full width, list column with the voice guide beside it; phone: band, list, guide, mic bar fixed at the bottom */
-:root{color-scheme:light dark;--bg:light-dark(#fffafb,#1b1215);--ink:light-dark(#4a3036,#f8e9ed);--mute:light-dark(#86656d,#b89ba3);--line:light-dark(#f8e6ea,#35232a);--paper:light-dark(#fff3f6,#24181c);--band:light-dark(#ef94ac,#5c2c3c);--bandInk:#fff;--shu:light-dark(#ef94ac,#d9718e);--shuInk:light-dark(#c24a6c,#ffa3bb);--ck:light-dark(#ec8aa4,#d9718e);--ring:light-dark(#a07f87,#a8909a);--yel:#ffcf5a;--hi:light-dark(#ffe8ee,#4a2333);--bar:light-dark(#fff2f5,#24181c)}
+:root{color-scheme:light dark;--bg:light-dark(#fffafb,#1b1215);--ink:light-dark(#4a3036,#f8e9ed);--mute:light-dark(#86656d,#b89ba3);--line:light-dark(#f8e6ea,#35232a);--paper:light-dark(#fff3f6,#24181c);--band:light-dark(#f19ab2,#5c2c3c);--bandA:light-dark(#f8b4c6,#6a3346);--bandB:light-dark(#ea7f9c,#52283a);--bandInk:#fff;--shu:light-dark(#f29db4,#d9718e);--shuInk:light-dark(#c24a6c,#ffa3bb);--ck:light-dark(#f090aa,#d9718e);--ring:light-dark(#a07f87,#a8909a);--yel:#ffcf5a;--hi:light-dark(#ffe8ee,#4a2333);--bar:light-dark(#fff2f5,#24181c)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -34,7 +34,7 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
-.top{background:var(--band);color:var(--bandInk);text-shadow:0 1px 2px rgb(160 50 85/.35);padding-top:calc(22px + env(safe-area-inset-top,0px))}
+.top{background:var(--band);background-image:linear-gradient(135deg,var(--bandA),var(--bandB));color:var(--bandInk);text-shadow:0 1px 3px rgb(170 50 90/.45);padding-top:calc(22px + env(safe-area-inset-top,0px))}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
 h1{font-size:clamp(32px,6vw,46px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0;text-wrap:balance}
 .cnt{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
@@ -96,9 +96,9 @@ h1{font-size:clamp(32px,6vw,46px);line-height:1.05;letter-spacing:-.02em;font-we
 kbd{font:inherit;border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--bg)}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bar);color:var(--ink);border-top:1px solid var(--line);border-radius:24px 24px 0 0;box-shadow:0 -4px 16px rgb(150 50 80/.08);padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .bar .wrap{display:flex;align-items:center;gap:14px}
-.mic{flex:none;width:68px;height:68px;border-radius:50%;border:0;background:var(--shu);color:#fff;display:grid;place-items:center;position:relative;box-shadow:0 3px 0 color-mix(in srgb,var(--shu) 65%,#6a1e38)}
+.mic{flex:none;width:68px;height:68px;border-radius:50%;border:0;background:var(--shu);background-image:linear-gradient(135deg,var(--bandA),var(--bandB));color:#fff;display:grid;place-items:center;position:relative;box-shadow:0 3px 0 color-mix(in srgb,var(--shu) 65%,#6a1e38)}
 .mic svg{width:32px;height:32px}
-.mic.on{background:var(--shuInk);color:var(--bg)}
+.mic.on{background:var(--shuInk);background-image:none;color:var(--bg)}
 .mic.on::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:3px solid var(--shu);animation:pulse 1.4s ease-out infinite}
 @keyframes pulse{from{transform:scale(.88);opacity:1}to{transform:scale(1.22);opacity:0}}
 .mic:disabled{opacity:.4;cursor:not-allowed}
