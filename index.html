@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Voice Check</title>
 <meta name="claude:search" content="Voice Check は声でも操作できるチェックリストアプリ。買い物・持ち物・やることのリストに項目を追加し、チェックや削除をタップまたは音声で行える。淡いピンクに白い文字のヘッダーとインデックスタブのメモ帳風デザインで、大きなチェックボックスと画面下のマイクボタンがある。ToDoリスト、買い物メモ、持ち物チェックリストとも呼ばれる。">
-<meta name="theme-color" content="#f6aabe">
+<meta name="theme-color" content="#f6aabe" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#182a4e" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -23,7 +24,7 @@
    COLOUR warm paper white, pale sakura pink band with white lettering, pink ticks, a signal-red hardware record button for the mic, plum-brown ink, a little yellow for focus
    TYPE M PLUS Rounded 1c 800 for titles and counts, 500 for text
    LAYOUT laptop: pink band full width, list column with the voice guide beside it; phone: band, list, guide, mic bar fixed at the bottom */
-:root{color-scheme:light dark;--bg:light-dark(#fffafb,#1b1215);--ink:light-dark(#4a3036,#f8e9ed);--mute:light-dark(#86656d,#b89ba3);--line:light-dark(#f8e6ea,#35232a);--paper:light-dark(#fff3f6,#24181c);--band:light-dark(#f19ab2,#5c2c3c);--bandA:light-dark(#f8b4c6,#6a3346);--bandB:light-dark(#ea7f9c,#52283a);--bandInk:#fff;--shu:light-dark(#f29db4,#d9718e);--shuInk:light-dark(#c24a6c,#ffa3bb);--ck:light-dark(#f090aa,#d9718e);--ring:light-dark(#a07f87,#a8909a);--yel:#ffcf5a;--hi:light-dark(#ffe8ee,#4a2333);--bar:light-dark(#fff2f5,#24181c)}
+:root{color-scheme:light dark;--bg:light-dark(#fffafb,#0e1830);--ink:light-dark(#4a3036,#eef2fb);--mute:light-dark(#86656d,#a3b2cf);--line:light-dark(#f8e6ea,#22335a);--paper:light-dark(#fff3f6,#15223f);--band:light-dark(#f19ab2,#1f3560);--bandA:light-dark(#f8b4c6,#26406f);--bandB:light-dark(#ea7f9c,#182a4e);--bandInk:#fff;--shu:light-dark(#f29db4,#d9718e);--shuInk:light-dark(#c24a6c,#ffa3bb);--ck:light-dark(#f090aa,#d9718e);--ring:light-dark(#a07f87,#8a9cc2);--yel:#ffcf5a;--hi:light-dark(#ffe8ee,#233a6b);--bar:light-dark(#fff2f5,#132039);--tabBg:light-dark(rgb(150 40 75/.18),rgb(255 255 255/.1));--tabHover:light-dark(rgb(150 40 75/.28),rgb(255 255 255/.18));--bandShadow:light-dark(rgb(170 50 90/.45),rgb(0 0 0/.35));--toast:light-dark(#4a3036,#26406f)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -34,7 +35,7 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
-.top{background:var(--band);background-image:linear-gradient(135deg,var(--bandA),var(--bandB));color:var(--bandInk);text-shadow:0 1px 3px rgb(170 50 90/.45);padding-top:calc(22px + env(safe-area-inset-top,0px))}
+.top{background:var(--band);background-image:linear-gradient(135deg,var(--bandA),var(--bandB));color:var(--bandInk);text-shadow:0 1px 3px var(--bandShadow);padding-top:calc(22px + env(safe-area-inset-top,0px))}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
 h1{font-size:clamp(32px,6vw,46px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0;text-wrap:balance}
 .cnt{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
@@ -46,10 +47,10 @@ h1{font-size:clamp(32px,6vw,46px);line-height:1.05;letter-spacing:-.02em;font-we
 .nl{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
 .nl input{flex:1 1 180px;min-height:48px;border:0;border-radius:16px;padding:0 14px;font-size:16px;background:var(--bg);color:var(--ink)}
 .nl button{min-height:48px;border:0;border-radius:16px;padding:0 18px;font-weight:800;background:var(--shuInk);color:var(--bg)}
-.nl button.c{background:rgb(150 40 75/.18);color:#fff}
+.nl button.c{background:var(--tabBg);color:#fff}
 .tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:flex-end}
-.tab{flex:none;min-height:48px;padding:0 20px;border:0;border-radius:18px 18px 0 0;background:rgb(150 40 75/.18);color:#fff;font-weight:800;font-size:16px}
-.tab:hover{background:rgb(150 40 75/.28)}
+.tab{flex:none;min-height:48px;padding:0 20px;border:0;border-radius:18px 18px 0 0;background:var(--tabBg);color:#fff;font-weight:800;font-size:16px}
+.tab:hover{background:var(--tabHover)}
 .tab.on{background:var(--bg);color:var(--shuInk);text-shadow:none}
 .tab.plus{padding:0 16px;font-size:22px;line-height:1}
 .grid{display:grid;gap:clamp(28px,4vw,48px);padding-top:20px;padding-bottom:32px}
@@ -108,7 +109,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:6px;padding:0 6px;ba
 .say{flex:none;width:52px;height:52px;border-radius:50%;border:2px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center;padding:0}
 .say:hover{border-color:var(--shu);color:var(--shuInk)}
 .say svg{width:24px;height:24px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(102px + env(safe-area-inset-bottom,0px));z-index:6;width:min(560px,calc(100% - 32px));background:#4a3036;color:#fff5f7;border-radius:20px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 14px rgb(80 20 40/.2)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(102px + env(safe-area-inset-bottom,0px));z-index:6;width:min(560px,calc(100% - 32px));background:var(--toast);color:#fff5f7;border-radius:20px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 14px rgb(80 20 40/.2)}
 .toast span{flex:1;font-weight:800;line-height:1.4;padding-block:4px}
 .toast button{flex:none;min-height:44px;border:0;border-radius:14px;background:#ffd1dc;color:#4a3036;padding:0 14px;font-weight:800}
 @media(max-width:600px){.tab{padding:0 16px}.live span{font-size:14px}.add button{padding:0 18px}}
