@@ -96,6 +96,7 @@ h1{font-size:clamp(32px,6vw,46px);line-height:1.05;letter-spacing:-.02em;font-we
 .guide .tip{margin:14px 0 0}
 .dbg{margin-top:14px;font-size:14px;color:var(--mute)}
 .dbg summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.dbg button{margin-top:8px}
 .dbg pre{margin:0;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto}
 kbd{font:inherit;border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--bg)}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bar);color:var(--ink);border-top:1px solid var(--line);border-radius:24px 24px 0 0;box-shadow:0 -4px 16px rgb(150 50 80/.08);padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
@@ -168,7 +169,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:6px;padding:0 6px;ba
       <tr><td><span>「旅行リストを作って」</span></td><td>リストを追加</td></tr>
     </table>
     <p class="tip">入力欄でも同じ言い方が使えます。スマホのキーボードのマイクで「牛乳 買った」と話して「追加」を押しても操作できます。</p>
-    <details class="dbg" id="dbg"><summary>音声の動作記録（うまくいかないとき用）</summary><pre id="vlog"></pre></details>
+    <details class="dbg" id="dbg"><summary>音声の動作記録（うまくいかないとき用）</summary><pre id="vlog"></pre><button class="ghost" id="vcopy" type="button">記録をコピー</button></details>
     <p class="tip">項目は長押し（パソコンは右クリック）で書き換えられます。キーボードの <kbd>M</kbd> でマイクのオン・オフ。</p>
   </aside>
 </main>
@@ -383,6 +384,7 @@ function webDictation(){
   const set=(s,reason)=>{st=s;cb.s({state:s,reason})};
   const kill=()=>{clearTimeout(watch);clearTimeout(again);clearTimeout(pst);gen++;
     if(rec){const r=rec;rec=null;r.onresult=r.onerror=r.onend=r.onstart=null;try{r.abort()}catch(e){}}};
+  vlog('端末: '+(mobile?'スマホ':'パソコン')+(navigator.standalone||matchMedia('(display-mode: standalone)').matches?'・ホーム画面アプリ':'・ブラウザ')+' / '+ua.replace(/^Mozilla\/5\.0 /,'').slice(0,90));
   const give=why=>{want=false;kill();set('idle',why)};
   const open=auto=>{
     kill();const my=gen,r=new SR();rec=r;let started=false;
@@ -397,9 +399,10 @@ function webDictation(){
         if(x.isFinal){if(t!==prev&&fresh.trim()){seen.set(i,t);fin+=fresh}}
         else if(t!==prev)part+=fresh}
       if(fin.trim()){clearTimeout(pst);heard='';return finish(fin)}
-      if(part.trim()){heard=part;cb.p({text:part});
+      if(part.trim()){if(!heard)vlog('途中: '+part);heard=part;cb.p({text:part});
         // some iPhones never mark the phrase final: take it once it stops changing
         if(mobile){clearTimeout(pst);pst=setTimeout(()=>{if(my===gen&&heard.trim()){const h=heard;heard='';finish(h)}},1000)}}};
+    for(const ev of ['audiostart','soundstart','speechstart','speechend','soundend','audioend','nomatch'])r['on'+ev]=()=>{if(my===gen)vlog(ev)};
     r.onerror=e=>{if(my!==gen)return;vlog('エラー '+e.error);
       const why={'not-allowed':'blocked','service-not-allowed':'service','audio-capture':'nomic'}[e.error];
       if(why)return give(auto&&why==='blocked'?'tap':why);
@@ -434,6 +437,9 @@ function awake(on){try{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&listening)awake(true)});
 const VL=[];
 function vlog(m){const d=new Date();VL.push(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0')+'  '+m);if(VL.length>40)VL.shift();const o=$('vlog');if(o&&o.parentNode.open)o.textContent=VL.join('\n')}
+$('vcopy').addEventListener('click',()=>{const t=VL.join('\n');
+  const ok=()=>toast('記録をコピーしました。チャットに貼り付けて送ってください',false);
+  try{navigator.clipboard.writeText(t).then(ok,()=>{const r=document.createRange();r.selectNodeContents($('vlog'));const g=getSelection();g.removeAllRanges();g.addRange(r);toast('記録を選択しました。「コピー」を押してください',false)})}catch(e){}});
 $('dbg').addEventListener('toggle',e=>{if(e.target.open)$('vlog').textContent=VL.join('\n')||'まだ記録はありません。マイクを押して話してみてください。'});
 function noMic(head,sub){el.mic.disabled=true;el.lst.textContent=head;el.ltx.textContent=sub}
 
