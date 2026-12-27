@@ -94,6 +94,9 @@ h1{font-size:clamp(32px,6vw,46px);line-height:1.05;letter-spacing:-.02em;font-we
 .guide td:first-child span{display:inline-block}
 .guide td:last-child{color:var(--mute);white-space:nowrap}
 .guide .tip{margin:14px 0 0}
+.dbg{margin-top:14px;font-size:14px;color:var(--mute)}
+.dbg summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.dbg pre{margin:0;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto}
 kbd{font:inherit;border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--bg)}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bar);color:var(--ink);border-top:1px solid var(--line);border-radius:24px 24px 0 0;box-shadow:0 -4px 16px rgb(150 50 80/.08);padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .bar .wrap{display:flex;align-items:center;gap:14px}
@@ -165,6 +168,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:6px;padding:0 6px;ba
       <tr><td><span>「旅行リストを作って」</span></td><td>リストを追加</td></tr>
     </table>
     <p class="tip">入力欄でも同じ言い方が使えます。スマホのキーボードのマイクで「牛乳 買った」と話して「追加」を押しても操作できます。</p>
+    <details class="dbg" id="dbg"><summary>音声の動作記録（うまくいかないとき用）</summary><pre id="vlog"></pre></details>
     <p class="tip">項目は長押し（パソコンは右クリック）で書き換えられます。キーボードの <kbd>M</kbd> でマイクのオン・オフ。</p>
   </aside>
 </main>
@@ -349,7 +353,7 @@ el.sheet.addEventListener('pointerdown',e=>{const tx=e.target.closest('.tx');lpD
 el.sheet.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-lpX,e.clientY-lpY)>10)clearTimeout(lpT)});
 ['pointerup','pointercancel'].forEach(t=>el.sheet.addEventListener(t,()=>clearTimeout(lpT)));
 el.sheet.addEventListener('contextmenu',e=>{const tx=e.target.closest('.tx');if(!tx)return;e.preventDefault();clearTimeout(lpT);edit(tx.closest('.it').dataset.id)});
-$('addF').addEventListener('submit',e=>{e.preventDefault();const v=el.addI.value;el.addI.value='';voice(v,true)});
+$('addF').addEventListener('submit',e=>{e.preventDefault();const v=el.addI.value;el.addI.value='';voice(v,true);el.addI.focus()});
 $('clr').addEventListener('click',clearDone);
 el.delList.addEventListener('click',()=>{const old=cur;custom=custom.filter(x=>x!==old);cur=BUILT[0];commit(items.filter(i=>i.list!==old),'「'+old+'リスト」を削除しました')});
 el.tabs.addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;if(b.id==='tabAdd'){el.nl.hidden=false;el.nlI.focus();return}go(b.dataset.l)});
@@ -383,23 +387,25 @@ function webDictation(){
   const open=auto=>{
     kill();const my=gen,r=new SR();rec=r;let started=false;
     r.lang='ja-JP';r.continuous=!mobile;r.interimResults=true;r.maxAlternatives=1;
-    const done=new Set();
-    r.onstart=()=>{if(my!==gen)return;started=true;clearTimeout(watch);if(!auto)set('listening','ready')};
+    const seen=new Map(); // slot -> text already handled (Safari may reuse a slot for the next phrase)
+    r.onstart=()=>{if(my!==gen)return;vlog('開始'+(auto?'（自動）':''));started=true;clearTimeout(watch);if(!auto)set('listening','ready')};
     r.onresult=e=>{if(my!==gen)return;fails=0;let part='';
       for(let i=0;i<e.results.length;i++){const x=e.results[i],t=x[0]?.transcript||'';
-        if(x.isFinal){if(!done.has(i)){done.add(i);if(t.trim())cb.f({text:t})}}else part+=t}
-      if(part)cb.p({text:part})};
-    r.onerror=e=>{if(my!==gen)return;
+        const prev=seen.get(i)||'',fresh=prev&&t.startsWith(prev)?t.slice(prev.length):t;
+        if(x.isFinal){if(t!==prev&&fresh.trim()){seen.set(i,t);vlog('結果 '+i+': '+fresh);cb.f({text:fresh})}}
+        else if(t!==prev)part+=fresh}
+      if(part.trim())cb.p({text:part})};
+    r.onerror=e=>{if(my!==gen)return;vlog('エラー '+e.error);
       const why={'not-allowed':'blocked','service-not-allowed':'service','audio-capture':'nomic'}[e.error];
       if(why)return give(auto&&why==='blocked'?'tap':why);
       if(e.error!=='no-speech'&&e.error!=='aborted')fails++};
-    r.onend=()=>{if(my!==gen)return;rec=null;
+    r.onend=()=>{if(my!==gen)return;vlog('終了');rec=null;
       if(!want)return set('idle','stopped');
       if(!started)return give(auto?'tap':'failed');
       if(fails>=6)return give('failed');
       again=setTimeout(()=>{if(want)open(true)},fails?Math.min(400*fails,2000):(mobile?60:40))};
-    watch=setTimeout(()=>{if(my===gen&&want&&!started)give(auto?'tap':'failed')},auto?2500:5000);
-    if(!auto)set('listening','starting');
+    watch=setTimeout(()=>{if(my===gen&&want&&!started){vlog('始まらない'+(auto?'（自動）':''));}if(my===gen&&want&&!started)give(auto?'tap':'failed')},auto?2500:5000);
+    if(!auto)set('listening','starting');vlog(auto?'自動で再開':'マイクを押した');
     try{r.start()}catch(e){give(auto?'tap':'failed')}
   };
   document.addEventListener('visibilitychange',()=>{
@@ -419,6 +425,9 @@ function awake(on){try{
   if(on&&!lock&&navigator.wakeLock&&!document.hidden)navigator.wakeLock.request('screen').then(l=>{lock=l;l.addEventListener('release',()=>{if(lock===l)lock=null})}).catch(()=>{});
   if(!on&&lock){lock.release().catch(()=>{});lock=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&listening)awake(true)});
+const VL=[];
+function vlog(m){const d=new Date();VL.push(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0')+'  '+m);if(VL.length>40)VL.shift();const o=$('vlog');if(o&&o.parentNode.open)o.textContent=VL.join('\n')}
+$('dbg').addEventListener('toggle',e=>{if(e.target.open)$('vlog').textContent=VL.join('\n')||'まだ記録はありません。マイクを押して話してみてください。'});
 function noMic(head,sub){el.mic.disabled=true;el.lst.textContent=head;el.ltx.textContent=sub}
 
 use('dictation').then(d0=>{dTried=true;
@@ -430,19 +439,19 @@ use('dictation').then(d0=>{dTried=true;
   // Speed: act once the live guess has not changed for a moment, instead of waiting
   // for the recognizer's final result (which comes after about a second of silence).
   // If the final words differ, roll back what the early guess did and use the final words.
-  let pT=0,pend='',early='',u=null;
+  let pT=0,fT=0,pend='',early='',u=null;
   d.onPartial(({text})=>{el.ltx.textContent=text||'…';clearTimeout(pT);pend=text||'';
     if(!pend.trim())return;
     if(!u)u={ops,cur};
     pT=setTimeout(()=>{if(norm(pend)===early)return;early=norm(pend);
       const back=ops-u.ops;for(let k=0;k<back;k++){apply(hist.pop());ops--}cur=u.cur;
-      voice(pend)},550)});
-  d.onFinal(({text})=>{clearTimeout(pT);el.ltx.textContent='「'+text+'」';
+      voice(pend);clearTimeout(fT);fT=setTimeout(()=>{early='';u=null},2500)},550)});
+  d.onFinal(({text})=>{clearTimeout(pT);clearTimeout(fT);el.ltx.textContent='「'+text+'」';
     const was=early,st=u;early='';u=null;
     if(was&&norm(text)===was)return;
     if(st){const back=ops-st.ops;for(let k=0;k<back;k++){apply(hist.pop());ops--}cur=st.cur;if(back)render()}
     voice(text)});
-  d.onState(({state,reason})=>{listening=state==='listening';awake(listening);if(!listening){clearTimeout(pT);u=null;early=''}el.mic.classList.toggle('on',listening);el.mic.setAttribute('aria-pressed',listening);
+  d.onState(({state,reason})=>{listening=state==='listening';awake(listening);if(!listening){clearTimeout(pT);clearTimeout(fT);u=null;early=''}el.mic.classList.toggle('on',listening);el.mic.setAttribute('aria-pressed',listening);
     el.lst.textContent=listening?'聞いています…もう一度押すと止まります':'タップして話す';if(!listening||reason==='ready')el.ltx.textContent=HINT;
     const why={blocked:['マイクがブロックされています','アドレスバー横のマークからマイクを「許可」にして、ページを再読み込みしてください。'],
       service:['音声認識がオフになっています','iPhone は「設定 → 一般 → キーボード → 音声入力」をオンにしてください。'],
