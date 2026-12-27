@@ -154,7 +154,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:6px;padding:0 6px;ba
 
   <aside class="guide" aria-label="音声コマンド">
     <h2>声でできること</h2>
-    <p>マイクを一度押せば、止めるまで続けて話せます。</p>
+    <p>スマホではマイクを1回押すごとに1つ話します。パソコンでは止めるまで続けて話せます。</p>
     <table>
       <tr><td><span>「牛乳、卵、パン」</span></td><td>まとめて追加</td></tr>
       <tr><td><span>「牛乳 買った」</span><span>「財布 OK」</span><span>「洗濯 終わった」</span></td><td>チェック</td></tr>
@@ -379,9 +379,9 @@ function webDictation(){
   const ua=navigator.userAgent;
   const mobile=/Android|iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
   const cb={p(){},f(){},s(){}};
-  let rec=null,want=false,gen=0,fails=0,watch=0,again=0,st='idle',resume=false;
+  let rec=null,want=false,gen=0,fails=0,watch=0,again=0,pst=0,st='idle',resume=false;
   const set=(s,reason)=>{st=s;cb.s({state:s,reason})};
-  const kill=()=>{clearTimeout(watch);clearTimeout(again);gen++;
+  const kill=()=>{clearTimeout(watch);clearTimeout(again);clearTimeout(pst);gen++;
     if(rec){const r=rec;rec=null;r.onresult=r.onerror=r.onend=r.onstart=null;try{r.abort()}catch(e){}}};
   const give=why=>{want=false;kill();set('idle',why)};
   const open=auto=>{
@@ -389,17 +389,24 @@ function webDictation(){
     r.lang='ja-JP';r.continuous=!mobile;r.interimResults=true;r.maxAlternatives=1;
     const seen=new Map(); // slot -> text already handled (Safari may reuse a slot for the next phrase)
     r.onstart=()=>{if(my!==gen)return;vlog('開始'+(auto?'（自動）':''));started=true;clearTimeout(watch);if(!auto)set('listening','ready')};
-    r.onresult=e=>{if(my!==gen)return;fails=0;let part='';
+    let heard='';
+    const finish=text=>{vlog('結果: '+text);cb.f({text});if(mobile){want=false;kill();set('idle','next')}};
+    r.onresult=e=>{if(my!==gen)return;fails=0;let part='',fin='';
       for(let i=0;i<e.results.length;i++){const x=e.results[i],t=x[0]?.transcript||'';
         const prev=seen.get(i)||'',fresh=prev&&t.startsWith(prev)?t.slice(prev.length):t;
-        if(x.isFinal){if(t!==prev&&fresh.trim()){seen.set(i,t);vlog('結果 '+i+': '+fresh);cb.f({text:fresh})}}
+        if(x.isFinal){if(t!==prev&&fresh.trim()){seen.set(i,t);fin+=fresh}}
         else if(t!==prev)part+=fresh}
-      if(part.trim())cb.p({text:part})};
+      if(fin.trim()){clearTimeout(pst);heard='';return finish(fin)}
+      if(part.trim()){heard=part;cb.p({text:part});
+        // some iPhones never mark the phrase final: take it once it stops changing
+        if(mobile){clearTimeout(pst);pst=setTimeout(()=>{if(my===gen&&heard.trim()){const h=heard;heard='';finish(h)}},1000)}}};
     r.onerror=e=>{if(my!==gen)return;vlog('エラー '+e.error);
       const why={'not-allowed':'blocked','service-not-allowed':'service','audio-capture':'nomic'}[e.error];
       if(why)return give(auto&&why==='blocked'?'tap':why);
       if(e.error!=='no-speech'&&e.error!=='aborted')fails++};
-    r.onend=()=>{if(my!==gen)return;vlog('終了');rec=null;
+    r.onend=()=>{if(my!==gen)return;vlog('終了');rec=null;clearTimeout(pst);
+      if(heard.trim()){const h=heard;heard='';cb.f({text:h});vlog('結果: '+h);if(mobile){want=false;return set('idle','next')}}
+      if(mobile){want=false;return set('idle',started?'stopped':'failed')}
       if(!want)return set('idle','stopped');
       if(!started)return give(auto?'tap':'failed');
       if(fails>=6)return give('failed');
@@ -409,7 +416,7 @@ function webDictation(){
     try{r.start()}catch(e){give(auto?'tap':'failed')}
   };
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){if(want){resume=true;want=false;kill();set('idle','hidden')}}
+    if(document.hidden){if(want){resume=!mobile;want=false;kill();set('idle',mobile?'stopped':'hidden')}}
     else if(resume&&st==='idle'){resume=false;want=true;fails=0;set('listening','ready');open(true)}});
   window.addEventListener('pageshow',e=>{if(e.persisted&&!want){kill();set('idle','stopped')}});
   return{start(){resume=false;want=true;fails=0;open(false);return Promise.resolve()},
@@ -452,16 +459,17 @@ use('dictation').then(d0=>{dTried=true;
     if(st){const back=ops-st.ops;for(let k=0;k<back;k++){apply(hist.pop());ops--}cur=st.cur;if(back)render()}
     voice(text)});
   d.onState(({state,reason})=>{listening=state==='listening';awake(listening);if(!listening){clearTimeout(pT);clearTimeout(fT);u=null;early=''}el.mic.classList.toggle('on',listening);el.mic.setAttribute('aria-pressed',listening);
-    el.lst.textContent=listening?'聞いています…もう一度押すと止まります':'タップして話す';if(!listening||reason==='ready')el.ltx.textContent=HINT;
+    el.lst.textContent=listening?'聞いています…もう一度押すと止まります':'タップして話す';if((!listening&&reason!=='next')||reason==='ready')el.ltx.textContent=HINT;
     const why={blocked:['マイクがブロックされています','アドレスバー横のマークからマイクを「許可」にして、ページを再読み込みしてください。'],
       service:['音声認識がオフになっています','iPhone は「設定 → 一般 → キーボード → 音声入力」をオンにしてください。'],
       nomic:['マイクが見つかりません','マイクがつながっているか確認してください。'],
       resume:['タップして再開','スリープから戻ったので、マイクをもう一度押してください。'],
+      next:['押して次を話す',null],
       starting:['マイクを準備中…','「聞いています」に変わったら話してください。'],
       tap:['タップして続けて話す','この端末では1回ずつマイクを押す必要があります。入力欄をタップしてキーボードのマイクでも話せます。'],
       hidden:['一時停止中','画面に戻ると自動で聞き取りを再開します。'],
       failed:['音声認識が始まりませんでした','もう一度押すか、入力欄をタップしてキーボードのマイクで「牛乳 買った」のように話してください。']}[reason];
-    if(why){el.lst.textContent=why[0];el.ltx.textContent=why[1]}});
+    if(why){el.lst.textContent=why[0];if(why[1])el.ltx.textContent=why[1]}});
 });
 use('tts').then(t=>{T=t||webTTS()});
 use('db').then(d=>{
